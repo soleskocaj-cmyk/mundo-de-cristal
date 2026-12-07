@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07152d">
+<title>Mundo de Cristal — 3D Ligero · Shinnobu</title>
+<style>
+:root{color-scheme:dark;--ink:#07152d;--panel:#0c2140;--cyan:#79e7ff;--gold:#ffd56a;--white:#f7fbff}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#050d1d;color:var(--white);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}body{display:flex;justify-content:center;padding:10px}
+.app{width:min(100%,1000px)}header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 9px}h1{font-size:clamp(18px,4vw,27px);margin:0;letter-spacing:.02em}.sub{font-size:12px;color:#c8d8ee}.pill{border:1px solid #315578;border-radius:999px;padding:6px 10px;font-size:12px;background:#0b1e38}
+.stage{position:relative;border:1px solid #28527a;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 12px 40px #000a}canvas{display:block;width:100%;height:auto;touch-action:none}
+.hud{position:absolute;left:10px;right:10px;top:9px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:3;flex-wrap:wrap}
+.hud span{background:#061329d9;border:1px solid #3b6388;border-radius:10px;padding:6px 9px;font-size:12px;backdrop-filter:blur(4px)}
+.toast{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:#07172beF;border:1px solid #7be7ff;border-radius:12px;padding:8px 12px;font-size:13px;text-align:center;max-width:90%;display:none;z-index:4;box-shadow:0 0 24px #79e7ff55}
+.vignette{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,#000a 100%)}
+.start-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at center,#0d2140ee,#050d1df8);z-index:10;text-align:center;padding:20px}
+.start-screen h2{font-size:clamp(20px,5vw,32px);margin:0;letter-spacing:.04em}
+.start-screen p{color:#b9cde3;margin:0;font-size:13px;max-width:420px}
+.start-screen button{border:2px solid var(--gold);background:linear-gradient(180deg,#2a4a7a,#0b1e38);color:var(--gold);font-weight:700;font-size:16px;padding:14px 28px;border-radius:14px;cursor:pointer;box-shadow:0 0 24px #ffd56a44}
+.start-screen button:active{transform:scale(.97)}
+.start-screen .credit{font-size:11px;color:#8ea7c4;margin-top:8px;line-height:1.5}
+.audio-panel{display:flex;align-items:center;gap:10px;margin-top:9px;padding:10px 12px;border:1px solid #315578;border-radius:12px;background:#0b1e38;flex-wrap:wrap}
+.audio-panel button{flex:0 0 auto;border:1px solid #315578;border-radius:10px;background:#16385d;color:#fff;font-weight:650;padding:8px 14px;min-height:40px;cursor:pointer;font-size:13px}
+.audio-panel button:active{background:#20517b}
+.audio-panel input[type=range]{flex:1;accent-color:#79e7ff;min-width:80px}
+.audio-panel .vol-label{font-size:11px;color:#9fbdd8;min-width:34px;text-align:right}
+.audio-panel .song{font-size:11px;color:#9fbdd8;flex:1 1 100%;order:5;line-height:1.35}
+@media(min-width:700px){.audio-panel .song{flex:0 1 auto;order:0;min-width:180px}}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}
+.controls button,.actions button,.mode button{border:1px solid #315578;border-radius:12px;background:linear-gradient(180deg,#16385d,#0b1e38);color:white;padding:12px 7px;font-weight:650;font-size:13px;min-height:46px;touch-action:manipulation;cursor:pointer}
+.controls button:active,.actions button:active,.mode button:active{transform:scale(.97);background:#20517b}
+.controls .wide{grid-column:span 2}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}.actions button{font-size:12px}
+.mode{display:flex;gap:7px;margin-top:8px}.mode button{flex:1}
+.mode button.active{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
+.info{margin:10px 2px 0;color:#c3d3e6;font-size:12px;line-height:1.45}.info strong{color:#fff}
+.foot{font-size:11px;color:#8ea7c4;margin:8px 2px 0;line-height:1.55}.foot strong{color:#c9dcef}
+@media(min-width:700px){.controls{grid-template-columns:repeat(6,1fr)}.actions{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div><h1>🌌 Mundo de Cristal</h1><div class="sub">v07 · 3D ligero · banda sonora de Shinnobu</div></div><div class="pill">3D · AUDIO ON</div></header>
+<section class="stage" aria-label="Área de juego">
+<canvas id="game"></canvas>
+<div class="vignette"></div>
+<div class="hud">
+  <span id="status">Modo manual</span>
+  <span id="score">Criptofichas: 0</span>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="start-screen" id="startScreen">
+  <h2>✨ Mundo de Cristal ✨</h2>
+  <p>Una experiencia cinematográfica en 3D, con la música de Shinnobu.</p>
+  <button id="startBtn">▶ Comenzar</button>
+  <div class="credit">Música: <em>The Eighth Circle – The Search for the Inner God</em><br>Proyecto musical y autoría: Shinnobu</div>
+</div>
+</section>
+<section class="audio-panel" aria-label="Controles de música">
+  <button id="audioToggle">⏸ Pausar música</button>
+  <input id="audioVolume" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Volumen">
+  <span class="vol-label" id="volLabel">60%</span>
+  <button id="audioMute" aria-label="Silenciar">🔊</button>
+  <span class="song">🎵 Shinnobu — <em>The Eighth Circle</em></span>
+</section>
+<nav class="mode" aria-label="Modo de juego">
+<button id="manual" class="active">🎮 Manual</button>
+<button id="ai">🤖 Modo IA</button>
+</nav>
+<section class="controls" aria-label="Controles de movimiento">
+<button id="left">◀ Izquierda</button><button id="right">Derecha ▶</button><button id="run">🏃 Correr: NO</button><button id="fly">🪽 Volar: NO</button>
+<button id="jump">⬆ Saltar</button><button id="teleport" class="wide">✨ Teletransportar</button>
+</section>
+<section class="actions" aria-label="Habilidades del Fénix y del robot">
+<button id="fire">🔥 Llamas del Fénix</button><button id="shield">🛡️ Escudo del Fénix</button><button id="heal">💗 Curar</button><button id="robot">🤖 Llamar al Guardián</button>
+</section>
+<p class="info"><strong>Cómo jugar:</strong> botones táctiles o en PC: ← →, espacio saltar, Shift correr, F volar, T teletransporte.</p>
+<p class="foot">
+<strong>Música:</strong> <em>The Eighth Circle – The Search for the Inner God</em><br>
+<strong>Proyecto musical y autoría:</strong> Shinnobu<br>
+<strong>Autorización:</strong> concedida por escrito por Shinnobu.<br>
+Las criptofichas son puntos ficticios de juego: no son criptomonedas reales ni tienen valor monetario.
+</p>
+</main>
+
+<audio id="bgm" loop preload="auto" playsinline>
+  <source src="audio/eighth_circle.mp3" type="audio/mpeg">
+</audio>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const canvas=$('game'), ctx=canvas.getContext('2d');
+const W=960,H=540;
+
+/* ============ AUDIO ============ */
+const bgm=$('bgm'), audioToggle=$('audioToggle'), audioVolume=$('audioVolume'), audioMute=$('audioMute'), volLabel=$('volLabel');
+let savedVol=parseFloat(localStorage.getItem('mdc_vol')??'0.6');
+let savedMuted=localStorage.getItem('mdc_muted')==='1';
+audioVolume.value=savedVol; bgm.volume=savedVol;
+if(savedMuted) bgm.muted=true;
+audioMute.textContent=savedMuted?'🔇':'🔊';
+volLabel.textContent=Math.round(savedVol*100)+'%';
+function updateAudioUI(){audioToggle.textContent=bgm.paused?'▶ Reproducir música':'⏸ Pausar música';}
+updateAudioUI();
+$('startBtn').addEventListener('click',async()=>{
+  try{await bgm.play();updateAudioUI();}catch(e){console.warn(e.message);}
+  $('startScreen').style.display='none';
+});
+audioToggle.addEventListener('click',async()=>{
+  if(bgm.paused){try{await bgm.play();}catch(e){console.warn(e);}}else bgm.pause();
+  updateAudioUI();
+});
+audioVolume.addEventListener('input',()=>{
+  const v=parseFloat(audioVolume.value);
+  bgm.volume=v; bgm.muted=(v===0)?true:savedMuted;
+  volLabel.textContent=Math.round(v*100)+'%';
+  localStorage.setItem('mdc_vol',v);
+});
+audioMute.addEventListener('click',()=>{
+  savedMuted=!savedMuted; bgm.muted=savedMuted;
+  audioMute.textContent=savedMuted?'🔇':'🔊';
+  localStorage.setItem('mdc_muted',savedMuted?'1':'0');
+});
+
+/* ============ ESTADO ============ */
+const state={
+  x:0,y:0,vx:0,vy:0,facing:1,onGround:true,run:false,fly:false,
+  mode:'manual',score:0,shield:0,health:100,teleFlash:0,toastTimer:0,time:0,
+  camX:0,camY:0, phoenixX:-2.5,phoenixY:2.4,robotX:3.2,robotY:0,
+  coins:[{x:6,y:1.2,z:0,taken:false},{x:14,y:1.2,z:0,taken:false},{x:22,y:1.2,z:0,taken:false}]
+};
+const GRAVITY=22;
+
+function toast(msg,ms=2500){const el=$('toast');el.textContent=msg;el.style.display='block';state.toastTimer=ms/1000}
+function updateHud(){
+  $('score').textContent='Criptofichas: '+state.score;
+  $('status').textContent=state.mode==='ai'?'Modo IA · asistencia activa':'Modo manual';
+  $('run').textContent='🏃 Correr: '+(state.run?'SÍ':'NO');
+  $('fly').textContent='🪽 Volar: '+(state.fly?'SÍ':'NO');
+}
+
+/* ============ SPRITES ============ */
+function makePrincessSprite(){
+  const c=document.createElement('canvas');c.width=200;c.height=320;const x=c.getContext('2d');
+  x.fillStyle='#00000030';x.beginPath();x.ellipse(100,300,50,10,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#8b68e8';x.beginPath();x.moveTo(70,170);x.lineTo(130,170);x.lineTo(160,290);x.lineTo(40,290);x.closePath();x.fill();
+  x.fillStyle='#b9a5ff';x.fillRect(90,172,20,118);
+  x.fillStyle='#f4c6a9';x.beginPath();x.arc(100,130,42,0,Math.PI*2);x.fill();
+  x.fillStyle='#332044';x.fillRect(82,124,8,8);x.fillRect(110,124,8,8);
+  x.strokeStyle='#b06a5a';x.lineWidth=3;x.beginPath();x.arc(100,142,10,.2,Math.PI-.2);x.stroke();
+  x.fillStyle='#1a1020';x.beginPath();x.arc(100,120,44,Math.PI,Math.PI*2);x.fill();
+  x.fillRect(56,120,18,80);x.fillRect(126,120,18,80);
+  x.fillStyle='#ffffff';x.beginPath();x.arc(100,90,38,0,Math.PI*2);x.fill();
+  x.fillStyle='#111';x.beginPath();x.ellipse(100,100,44,10,0,0,Math.PI);x.fill();
+  x.fillStyle='#ffffff';x.beginPath();x.arc(100,54,6,0,Math.PI*2);x.fill();
+  x.strokeStyle='#f4c6a9';x.lineWidth=16;x.lineCap='round';
+  x.beginPath();x.moveTo(70,190);x.lineTo(42,225);x.moveTo(130,190);x.lineTo(158,220);x.stroke();
+  return c;
+}
+function makePhoenixSprite(){
+  const c=document.createElement('canvas');c.width=260;c.height=260;const x=c.getContext('2d');
+  x.translate(130,130);
+  const cols=['#ff5b65','#ffb347','#fff06a','#65e9a4','#63cfff','#a77bff'];
+  for(let s of [-1,1]){for(let i=0;i<6;i++){
+    x.save();x.scale(s,1);x.fillStyle=cols[i];x.globalAlpha=.92;
+    x.beginPath();x.ellipse(30+i*9,-8-i*9,40-i*3,12,-0.5,0,Math.PI*2);x.fill();x.restore();
+  }}
+  x.globalAlpha=1;x.fillStyle='#ffcc55';x.beginPath();x.ellipse(0,10,28,46,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#ff6c58';x.beginPath();x.ellipse(0,22,16,28,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#fff3c0';x.beginPath();x.arc(0,-30,20,0,Math.PI*2);x.fill();
+  x.fillStyle='#4a2a52';x.fillRect(-10,-36,6,6);x.fillRect(6,-36,6,6);
+  x.fillStyle='#ffd34e';x.beginPath();x.moveTo(16,-28);x.lineTo(40,-20);x.lineTo(16,-12);x.fill();
+  return c;
+}
+function makeRobotSprite(){
+  const c=document.createElement('canvas');c.width=220;c.height=280;const x=c.getContext('2d');
+  x.fillStyle='#f4fbff';x.beginPath();x.roundRect(60,110,100,110,20);x.fill();
+  x.fillStyle='#83dff0';x.beginPath();x.roundRect(72,120,76,82,14);x.fill();
+  x.fillStyle='#f8fcff';x.beginPath();x.roundRect(50,20,120,90,24);x.fill();
+  x.fillStyle='#9beaff';x.beginPath();x.roundRect(64,34,92,58,14);x.fill();
+  x.fillStyle='#07304b';x.fillRect(84,52,14,16);x.fillRect(122,52,14,16);
+  x.strokeStyle='#17617b';x.lineWidth=4;x.beginPath();x.arc(110,72,12,.2,Math.PI-.2);x.stroke();
+  x.strokeStyle='#d9f8ff';x.lineWidth=6;x.beginPath();x.moveTo(110,20);x.lineTo(110,0);x.stroke();
+  x.fillStyle='#7be7ff';x.beginPath();x.arc(110,-8,10,0,Math.PI*2);x.fill();
+  x.fillStyle='#e8f7ff';x.beginPath();x.roundRect(62,220,28,44,8);x.fill();
+  x.beginPath();x.roundRect(110,220,28,44,8);x.fill();
+  return c;
+}
+function makeCoinSprite(){
+  const c=document.createElement('canvas');c.width=100;c.height=100;const x=c.getContext('2d');
+  const g=x.createRadialGradient(45,45,4,50,50,46);
+  g.addColorStop(0,'#fff3b0');g.addColorStop(.6,'#ffd85c');g.addColorStop(1,'#b8860b');
+  x.fillStyle=g;x.beginPath();x.arc(50,50,42,0,Math.PI*2);x.fill();
+  x.strokeStyle='#8a6a1a';x.lineWidth=5;x.beginPath();x.arc(50,50,34,0,Math.PI*2);x.stroke();
+  x.fillStyle='#6b4a13';x.font='bold 44px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('₡',50,54);
+  return c;
+}
+
+const SPR={
+  princess:makePrincessSprite(),
+  phoenix:makePhoenixSprite(),
+  robot:makeRobotSprite(),
+  coin:makeCoinSprite()
+};
+
+/* ============ FONDO 3D SIMULADO ============ */
+function drawBackground(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#07142e');g.addColorStop(.55,'#173d65');g.addColorStop(1,'#f2a66e');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<70;i++){
+    const sx=(i*137)%W, sy=(i*71)%300;
+    ctx.fillStyle=i%3?'#d9f5ff':'#ffe8ad';
+    ctx.globalAlpha=.35+(i%5)*.12;
+    ctx.fillRect(sx,sy,2,2);
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#fff0c7';ctx.beginPath();ctx.arc(790,100,42,0,Math.PI*2);ctx.fill();
+  // castillo
+  ctx.fillStyle='#172c55';ctx.fillRect(575,235,300,195);ctx.fillRect(555,270,340,160);
+  for(let i=0;i<5;i++){
+    const x=585+i*65;ctx.fillRect(x,205,38,70);
+    ctx.beginPath();ctx.moveTo(x-7,205);ctx.lineTo(x+19,166);ctx.lineTo(x+45,205);ctx.fill();
+  }
+  ctx.fillStyle='#8bdcff';ctx.fillRect(700,285,42,80);ctx.fillRect(630,315,28,48);ctx.fillRect(790,315,28,48);
+  // suelo
+  ctx.fillStyle='#102a42';ctx.fillRect(0,430,W,H-430);
+  ctx.fillStyle='#28536a';ctx.fillRect(0,430,W,8);
+  for(let i=0;i<18;i++){ctx.fillStyle=i%2?'#173b55':'#1b4560';ctx.fillRect(i*58,465,35,4)}
+  ctx.fillStyle='#d8edff';ctx.font='14px system-ui';ctx.fillText('Castillo del Horizonte',620,490);
+}
+
+/* ============ PROYECCIÓN 3D SIMULADA ============ */
+const GROUND_Y=430;
+function project(worldX,worldY,worldZ){
+  const depth=1/(1+worldZ*0.05);
+  const screenX=W/2+(worldX-state.camX)*depth;
+  const screenY=GROUND_Y-(worldY*70)*depth+(state.camY*20);
+  const scale=Math.max(0.35,depth);
+  return {x:screenX,y:screenY,scale};
+}
+function drawSprite(img,wx,wy,wz,baseScale=1,flip=false){
+  const p=project(wx,wy,wz);
+  const w=img.width*0.55*p.scale*baseScale;
+  const h=img.height*0.55*p.scale*baseScale;
+  ctx.save();
+  ctx.globalAlpha=Math.min(1,p.scale*1.4);
+  if(flip){ctx.translate(p.x,p.y);ctx.scale(-1,1);ctx.drawImage(img,-w/2,-h,w,h);}
+  else ctx.drawImage(img,p.x-w/2,p.y-h,w,h);
+  ctx.restore();
+}
+
+/* ============ INPUT ============ */
+const keys={};
+function bindHold(id,key){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+bindHold('left','left');bindHold('right','right');bindHold('jump','up');
+$('run').onclick=()=>{state.run=!state.run;updateHud()};
+$('fly').onclick=()=>{state.fly=!state.fly;if(!state.fly&&state.y>0){state.onGround=false;state.vy=0}toast(state.fly?'¡La princesa está volando!':'Vuelo desactivado');updateHud()};
+$('teleport').onclick=()=>{
+  state.x=Math.max(-55,Math.min(55,state.x+state.facing*7));
+  state.teleFlash=0.8;toast('✨ Destello de teletransportación');
+};
+$('fire').onclick=()=>toast('Fénix Adexe: ¡llamas mágicas!');
+$('shield').onclick=()=>{state.shield=5;toast('Fénix Adexe: escudo protector activado')};
+$('heal').onclick=()=>{state.health=100;toast('Fénix Adexe: energía restaurada')};
+$('robot').onclick=()=>{state.robotVisible=!state.robotVisible;toast(state.robotVisible?'Guardián Galáctico: ¡aquí estoy!':'Guardián Galáctico se adelantó a explorar')};
+state.robotVisible=true;
+$('manual').onclick=()=>{state.mode='manual';$('manual').classList.add('active');$('ai').classList.remove('active');updateHud();toast('Controles manuales activados')};
+$('ai').onclick=()=>{state.mode='ai';$('ai').classList.add('active');$('manual').classList.remove('active');updateHud();toast('Guardián Galáctico activa la asistencia IA')};
+window.addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key===' '){e.preventDefault();if(state.onGround){state.vy=11;state.onGround=false}}
+  if(e.key==='Shift')state.run=true;
+  if(e.key.toLowerCase()==='f'){state.fly=!state.fly;updateHud()}
+  if(e.key.toLowerCase()==='t')$('teleport').click();
+});
+window.addEventListener('keyup',e=>{keys[e.key]=false;if(e.key==='Shift')state.run=false});
+
+/* ============ UPDATE ============ */
+function update(dt){
+  state.time+=dt;
+  if(state.mode==='manual'){
+    const dir=(keys.ArrowRight||keys.right?1:0)-(keys.ArrowLeft||keys.left?1:0);
+    state.vx=dir*(state.run?8:4.5);
+    if(dir)state.facing=dir;
+  }else{
+    const target=Math.sin(state.time*0.4)*20;
+    const d=target-state.x;
+    state.vx=Math.abs(d)>1.5?Math.sign(d)*3.5:0;
+    if(Math.abs(d)<1.5&&state.onGround&&Math.random()<0.004){state.vy=9;state.onGround=false}
+    if(state.vx!==0)state.facing=Math.sign(state.vx);
+  }
+  state.x+=state.vx*dt;
+  state.x=Math.max(-55,Math.min(55,state.x));
+  if(state.fly){
+    let dy=0;
+    if(keys.ArrowUp||keys.up)dy+=1;
+    if(keys.ArrowDown||keys.down)dy-=1;
+    state.y+=dy*8*dt;
+    state.y=Math.max(0,Math.min(12,state.y));
+    state.vy=0;state.onGround=false;
+  }else{
+    if(!state.onGround){
+      state.vy-=GRAVITY*dt;
+      state.y+=state.vy*dt;
+      if(state.y<=0){state.y=0;state.vy=0;state.onGround=true}
+    }else state.y=0;
+  }
+  // fénix sigue
+  state.phoenixX+=(state.x-state.facing*2.5-state.phoenixX)*Math.min(1,dt*3);
+  state.phoenixY+=(state.y+2.4-state.phoenixY)*Math.min(1,dt*2.4);
+  // robot sigue
+  if(state.robotVisible){
+    state.robotX+=(state.x+3.2-state.robotX)*Math.min(1,dt*2);
+    state.robotY+=(state.y+0.4-state.robotY)*Math.min(1,dt*2);
+  }
+  // monedas
+  for(const c of state.coins){
+    if(c.taken)continue;
+    if(Math.hypot(c.x-state.x, c.y-state.y)<1.6){
+      c.taken=true;state.score++;updateHud();
+      toast('¡Recompensa conseguida! +1 criptoficha');
+    }
+  }
+  // cámara
+  state.camX+=(state.x*0.85-state.camX)*Math.min(1,dt*2.2);
+  state.camY+=(state.y*0.3-state.camY)*Math.min(1,dt*1.6);
+  // flash
+  if(state.teleFlash>0)state.teleFlash=Math.max(0,state.teleFlash-dt*1.8);
+  // toast
+  if(state.toastTimer>0){state.toastTimer-=dt;if(state.toastTimer<=0)$('toast').style.display='none'}
+  // escudo
+  state.shield=Math.max(0,state.shield-dt);
+}
+
+/* ============ DRAW ============ */
+function draw(){
+  drawBackground();
+  // monedas
+  for(const c of state.coins){
+    if(c.taken)continue;
+    const bob=Math.sin(state.time*2+c.x)*0.15;
+    drawSprite(SPR.coin, c.x, c.y+bob, 0, 0.7);
+  }
+  // fénix
+  drawSprite(SPR.phoenix, state.phoenixX, state.phoenixY, -2, 0.9, state.facing<0);
+  // robot
+  if(state.robotVisible)drawSprite(SPR.robot, state.robotX, state.robotY, 1, 0.9, state.facing<0);
+  // princesa
+  drawSprite(SPR.princess, state.x, state.y, 0, 1.0, state.facing<0);
+  // escudo
+  if(state.shield>0){
+    const p=project(state.x,state.y,0);
+    ctx.strokeStyle='#79e7ff';ctx.lineWidth=4;ctx.globalAlpha=.7;
+    ctx.beginPath();ctx.ellipse(p.x,p.y-60*p.scale,50*p.scale,70*p.scale,0,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  // flash teletransporte
+  if(state.teleFlash>0){
+    ctx.save();ctx.globalAlpha=Math.min(.75,state.teleFlash);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.restore();
+  }
+}
+
+/* ============ LOOP ============ */
+let last=performance.now();
+function resize(){
+  const w=canvas.clientWidth||960, h=w*9/16;
+  canvas.width=w; canvas.height=h;
+}
+window.addEventListener('resize',resize);
+
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.
